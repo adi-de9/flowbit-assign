@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  organizationId String       @id
+  departments    Department[]
+  files          File[]
+}
+
+model Department {
+  departmentId   String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [organizationId])
+  files          File[]
+}
+
+model User {
+  userId String  @id
+  email  String?
+  files  File[]
+}
+
+model File {
+  documentId         String        @id
+  originalFileName   String?
+  filePath           String?
+  fileSize           Int?
+  fileType           String?
+  status             String?
+  uploadedAt         DateTime?
+  processedAt        DateTime?
+  createdAt          DateTime?
+  updatedAt          DateTime?
+  uploadedById       String?
+  uploadedBy         User?         @relation(fields: [uploadedById], references: [userId])
+  organizationId     String?
+  departmentId       String?
+  organization       Organization? @relation(fields: [organizationId], references: [organizationId])
+  department         Department?   @relation(fields: [departmentId], references: [departmentId])
+  analyticsId        String?
+  isValidatedByHuman Boolean?
+  invoice            Invoice?
+}
+
+model Vendor {
+  vendorId          String    @id @default(uuid())
+  vendorPartyNumber String?   @unique
+  name              String
+  address           String?
+  taxId             String?
+  invoices          Invoice[]
+}
+
+model Customer {
+  customerId String    @id @default(uuid())
+  name       String    @unique
+  address    String?
+  invoices   Invoice[]
+}
+
+model Invoice {
+  invoiceUuid    String     @id @default(uuid())
+  documentId     String?    @unique
+  document       File?      @relation(fields: [documentId], references: [documentId])
+  invoiceNumber  String?
+  invoiceDate    DateTime?
+  deliveryDate   DateTime?
+  vendorId       String?
+  vendor         Vendor?    @relation(fields: [vendorId], references: [vendorId])
+  customerId     String?
+  customer       Customer?  @relation(fields: [customerId], references: [customerId])
+  subTotal       Float?
+  totalTax       Float?
+  invoiceTotal   Float?
+  currencySymbol String?
+  status         String?
+  validated      Boolean?   @default(false)
+  createdAt      DateTime?  @default(now())
+  updatedAt      DateTime?  @updatedAt
+  payments       Payment[]
+  lineItems      LineItem[]
+}
+
+model Payment {
+  paymentId          String    @id @default(uuid())
+  invoiceUuid        String
+  invoice            Invoice   @relation(fields: [invoiceUuid], references: [invoiceUuid])
+  bankAccountNumber  String?
+  bic                String?
+  accountName        String?
+  dueDate            DateTime?
+  paymentTerms       String?
+  netDays            Int?
+  discountPercentage Float?
+  discountDays       Int?
+  discountDueDate    DateTime?
+  discountedTotal    Float?
+}
+
+model LineItem {
+  lineItemId   String  @id @default(uuid())
+  invoiceUuid  String
+  invoice      Invoice @relation(fields: [invoiceUuid], references: [invoiceUuid])
+  srNo         Int?
+  description  String?
+  quantity     Float?
+  unitPrice    Float?
+  totalPrice   Float?
+  sachkonto    String?
+  buschluessel String?
+}
